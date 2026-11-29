@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { sampleIssues } from '../data/sampleIssues'
+import { useIssues } from '../lib/data'
 import { TOPICS, type Topic, type Issue } from '../types'
 import { formatMonthYear, formatShortDate } from '../lib/format'
 import TopicTag from '../components/TopicTag'
@@ -13,10 +13,11 @@ const covers = ['bg-sand', 'bg-tan', 'bg-almond']
 export default function ArchivePage() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('All')
+  const { items: issues, status } = useIssues()
 
   // Keep only issues that match the chosen topic AND the search text
   const search = query.trim().toLowerCase()
-  const results = sampleIssues.filter((issue) => {
+  const results = issues.filter((issue) => {
     const matchesTopic = filter === 'All' || issue.topics.includes(filter)
     const matchesSearch = search === '' || `${issue.title} ${issue.subtitle}`.toLowerCase().includes(search)
     return matchesTopic && matchesSearch
@@ -68,19 +69,29 @@ export default function ArchivePage() {
 
       {/* Issue list */}
       <section className="mx-auto max-w-5xl px-5 pb-24 pt-6">
-        {results.length === 0 ? (
+        {status === 'loading' ? (
+          <div className="mt-12 space-y-6">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-32 animate-pulse rounded-3xl bg-almond" />
+            ))}
+          </div>
+        ) : status === 'error' ? (
+          <p className="mt-12 rounded-3xl border border-dashed border-line p-10 text-center text-muted">
+            Couldn&apos;t load the archive. Please refresh the page.
+          </p>
+        ) : results.length === 0 ? (
           <p className="mt-12 rounded-3xl border border-dashed border-line p-10 text-center text-muted">
             No issues match your search. Try another word or topic ☕
           </p>
         ) : (
-          Object.entries(groups).map(([month, issues]) => (
+          Object.entries(groups).map(([month, monthIssues]) => (
             <div key={month}>
               <div className="flex items-center gap-4 pb-2 pt-12">
                 <p className="shrink-0 text-xs font-semibold uppercase tracking-widest text-terracotta">{month}</p>
                 <div className="h-px flex-1 bg-line" />
               </div>
 
-              {issues.map((issue) => (
+              {monthIssues.map((issue) => (
                 <Link
                   key={issue.id}
                   to={`/weekly/${issue.id}`}

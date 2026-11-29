@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { sampleIssues } from '../data/sampleIssues'
+import { useIssues } from '../lib/data'
 import { formatLongDate } from '../lib/format'
 import TopicTag from '../components/TopicTag'
 import IssueCard from '../components/IssueCard'
@@ -10,15 +10,32 @@ import { CupIcon } from '../components/icons'
 export default function WeeklyPage() {
   const { id } = useParams()
   const [copied, setCopied] = useState(false)
+  const { items: issues, status } = useIssues()
+
+  // While loading, show grey placeholder shapes ("skeleton")
+  if (status === 'loading') {
+    return (
+      <section className="mx-auto max-w-3xl animate-pulse px-5 py-24">
+        <div className="h-4 w-32 rounded bg-almond" />
+        <div className="mt-6 h-14 w-full rounded-xl bg-almond" />
+        <div className="mt-4 h-14 w-2/3 rounded-xl bg-almond" />
+        <div className="mt-10 h-72 w-full rounded-[28px] bg-almond" />
+      </section>
+    )
+  }
 
   // /weekly shows the latest issue, /weekly/issue-3 shows that issue
-  const issue = id ? sampleIssues.find((i) => i.id === id) : sampleIssues[0]
+  const issue = id ? issues.find((i) => i.id === id) : issues[0]
 
-  if (!issue) {
+  if (status === 'error' || !issue) {
     return (
       <section className="mx-auto max-w-3xl px-5 py-32">
-        <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">404</p>
-        <h1 className="mt-4 font-serif text-5xl">Issue not found</h1>
+        <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">
+          {status === 'error' ? 'Error' : '404'}
+        </p>
+        <h1 className="mt-4 font-serif text-5xl">
+          {status === 'error' ? "Couldn't load this issue" : 'Issue not found'}
+        </h1>
         <Link to="/archive" className="mt-8 inline-block font-semibold text-terracotta hover:underline">
           ← Browse the archive
         </Link>
@@ -26,7 +43,7 @@ export default function WeeklyPage() {
     )
   }
 
-  const moreIssues = sampleIssues.filter((i) => i.id !== issue.id).slice(0, 3)
+  const moreIssues = issues.filter((i) => i.id !== issue.id).slice(0, 3)
 
   async function copyLink() {
     await navigator.clipboard.writeText(window.location.href)
@@ -115,7 +132,7 @@ export default function WeeklyPage() {
           <h3 className="font-serif text-2xl font-semibold">Enjoying the Brew?</h3>
           <p className="mt-2 text-base text-muted">Get next Sunday&apos;s issue straight to your inbox. Free, no spam.</p>
           <div className="mt-5">
-            <SubscribeForm />
+            <SubscribeForm source="weekly-issue" />
           </div>
         </div>
 

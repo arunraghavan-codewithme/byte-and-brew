@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { sampleStories } from '../data/sampleStories'
+import { useStories } from '../lib/data'
 import { TOPICS, type Topic } from '../types'
 import { formatLongDate } from '../lib/format'
 import TopStory from '../components/TopStory'
@@ -12,14 +12,15 @@ type Filter = Topic | 'All'
 export default function HomePage() {
   const [filter, setFilter] = useState<Filter>('All')
   const { hash } = useLocation()
+  const { items: stories, status } = useStories()
 
   // When someone clicks "Subscribe" in the header, scroll down to the subscribe box
   useEffect(() => {
     if (hash) document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' })
   }, [hash])
 
-  const topStory = sampleStories.find((s) => s.isTopStory) ?? sampleStories[0]
-  const otherStories = sampleStories.filter((s) => s.id !== topStory.id)
+  const topStory = stories.find((s) => s.isTopStory) ?? stories[0]
+  const otherStories = topStory ? stories.filter((s) => s.id !== topStory.id) : []
   const visibleStories = filter === 'All' ? otherStories : otherStories.filter((s) => s.topic === filter)
 
   return (
@@ -36,11 +37,23 @@ export default function HomePage() {
             The tech &amp; AI stories that matter today, summarised by AI so you can catch up before your coffee gets cold.
           </p>
           <div className="mt-8">
-            <SubscribeForm />
+            <SubscribeForm source="home-hero" />
           </div>
           <p className="mt-4 text-sm text-muted">Free weekly issue · Unsubscribe anytime</p>
         </div>
-        <TopStory story={topStory} />
+
+        {status === 'loading' && <div className="h-[460px] animate-pulse rounded-[28px] bg-almond" />}
+        {status === 'error' && (
+          <div className="rounded-[28px] border border-dashed border-line p-10 text-center text-muted">
+            Couldn&apos;t load today&apos;s stories. Please refresh the page.
+          </div>
+        )}
+        {status === 'ready' && topStory && <TopStory story={topStory} />}
+        {status === 'ready' && !topStory && (
+          <div className="rounded-[28px] border border-dashed border-line p-10 text-center text-muted">
+            The first brew is on its way. Check back tomorrow morning ☕
+          </div>
+        )}
       </section>
 
       {/* Latest stories */}
@@ -65,7 +78,13 @@ export default function HomePage() {
           </div>
         </div>
 
-        {visibleStories.length > 0 ? (
+        {status === 'loading' ? (
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-72 animate-pulse rounded-3xl bg-almond" />
+            ))}
+          </div>
+        ) : visibleStories.length > 0 ? (
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {visibleStories.map((story) => (
               <StoryCard key={story.id} story={story} />
@@ -73,7 +92,7 @@ export default function HomePage() {
           </div>
         ) : (
           <p className="mt-10 rounded-3xl border border-dashed border-line p-10 text-center text-muted">
-            No {filter} stories yet today. Check back tomorrow ☕
+            No {filter === 'All' ? '' : `${filter} `}stories yet today. Check back tomorrow ☕
           </p>
         )}
       </section>
@@ -106,7 +125,7 @@ export default function HomePage() {
           <h2 className="mt-4 max-w-2xl font-serif text-4xl md:text-6xl">Get the weekly issue in your inbox.</h2>
           <p className="mt-4 max-w-lg text-sugar/75 md:text-lg">Free forever. One email every Sunday. Unsubscribe in one click.</p>
           <div className="mt-8 flex w-full justify-center">
-            <SubscribeForm />
+            <SubscribeForm source="home-cta" />
           </div>
         </div>
       </section>

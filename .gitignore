@@ -16,6 +16,9 @@ dist-ssr
 # Firebase cache
 .firebase/
 
+# SECRET: Firebase admin key (never commit this)
+service-account.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
