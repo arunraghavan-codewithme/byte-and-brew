@@ -1,13 +1,28 @@
+import { Routes, Route } from 'react-router'
 import Header from './components/Header'
 import Footer from './components/Footer'
+import ScrollToTop from './components/ScrollToTop'
+import HomePage from './pages/HomePage'
+import WeeklyPage from './pages/WeeklyPage'
+import ArchivePage from './pages/ArchivePage'
+import ComingSoonPage from './pages/ComingSoonPage'
 
 function App() {
   return (
     <div className="flex min-h-screen flex-col">
+      <ScrollToTop />
       <Header />
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-5 py-24 md:px-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">Coming soon</p>
-        <h1 className="mt-4 font-serif text-5xl md:text-7xl">Today&apos;s Brew</h1>
+      <main className="flex-1">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/weekly" element={<WeeklyPage />} />
+          <Route path="/weekly/:id" element={<WeeklyPage />} />
+          <Route path="/archive" element={<ArchivePage />} />
+          <Route path="/ask" element={<ComingSoonPage title="Ask the Brew" />} />
+          <Route path="/about" element={<ComingSoonPage title="About Byte & Brew" />} />
+          <Route path="/signin" element={<ComingSoonPage title="Sign in" />} />
+          <Route path="*" element={<ComingSoonPage title="Page not found" label="404" />} />
+        </Routes>
       </main>
       <Footer />
     </div>

@@ -1,13 +1,14 @@
 import { useState } from 'react'
+import { Link, NavLink } from 'react-router'
 import Logo from './Logo'
 import { SearchIcon, MenuIcon, CloseIcon } from './icons'
 
 const links = [
-  { label: 'Today', href: '#' },
-  { label: 'Weekly', href: '#' },
-  { label: 'Archive', href: '#' },
-  { label: 'Ask the Brew', href: '#' },
-  { label: 'About', href: '#' },
+  { label: 'Today', to: '/' },
+  { label: 'Weekly', to: '/weekly' },
+  { label: 'Archive', to: '/archive' },
+  { label: 'Ask the Brew', to: '/ask' },
+  { label: 'About', to: '/about' },
 ]
 
 export default function Header() {
@@ -21,9 +22,16 @@ export default function Header() {
         {/* Desktop links */}
         <nav className="hidden items-center gap-8 lg:flex">
           {links.map((link) => (
-            <a key={link.label} href={link.href} className="font-medium text-ink/80 transition hover:text-terracotta">
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.to === '/'}
+              className={({ isActive }) =>
+                `font-medium transition ${isActive ? 'text-terracotta' : 'text-ink/80 hover:text-terracotta'}`
+              }
+            >
               {link.label}
-            </a>
+            </NavLink>
           ))}
         </nav>
 
@@ -32,8 +40,8 @@ export default function Header() {
           <button aria-label="Search" className="transition hover:text-terracotta">
             <SearchIcon />
           </button>
-          <a href="#" className="font-medium transition hover:text-terracotta">Sign in</a>
-          <a href="#subscribe" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-sugar transition hover:bg-terracotta">
+          <Link to="/signin" className="font-medium transition hover:text-terracotta">Sign in</Link>
+          <a href="/#subscribe" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-sugar transition hover:bg-terracotta">
             Subscribe
           </a>
         </div>
@@ -53,18 +61,25 @@ export default function Header() {
       {open && (
         <nav className="border-t border-line bg-sugar px-5 pb-6 pt-2 lg:hidden">
           {links.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.to === '/'}
               onClick={() => setOpen(false)}
-              className="block border-b border-line py-4 text-lg font-medium"
+              className={({ isActive }) =>
+                `block border-b border-line py-4 text-lg font-medium ${isActive ? 'text-terracotta' : ''}`
+              }
             >
               {link.label}
-            </a>
+            </NavLink>
           ))}
           <div className="mt-6 flex flex-col gap-3">
-            <a href="#" className="rounded-full border border-ink py-3 text-center font-semibold">Sign in</a>
-            <a href="#subscribe" className="rounded-full bg-ink py-3 text-center font-semibold text-sugar">Subscribe</a>
+            <Link to="/signin" onClick={() => setOpen(false)} className="rounded-full border border-ink py-3 text-center font-semibold">
+              Sign in
+            </Link>
+            <a href="/#subscribe" onClick={() => setOpen(false)} className="rounded-full bg-ink py-3 text-center font-semibold text-sugar">
+              Subscribe
+            </a>
           </div>
         </nav>
       )}

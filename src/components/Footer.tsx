@@ -1,9 +1,28 @@
+import { Link } from 'react-router'
 import Logo from './Logo'
 
 const columns = [
-  { title: 'Read', links: ['Today', 'Weekly issue', 'Archive', 'Topics'] },
-  { title: 'Explore', links: ['Ask the Brew', 'About', 'Contact'] },
-  { title: 'Follow', links: ['GitHub', 'LinkedIn'] },
+  {
+    title: 'Read',
+    links: [
+      { label: 'Today', to: '/' },
+      { label: 'Weekly issue', to: '/weekly' },
+      { label: 'Archive', to: '/archive' },
+    ],
+  },
+  {
+    title: 'Explore',
+    links: [
+      { label: 'Ask the Brew', to: '/ask' },
+      { label: 'About', to: '/about' },
+    ],
+  },
+  {
+    title: 'Follow',
+    links: [
+      { label: 'GitHub', to: 'https://github.com/arunraghavan-codewithme/byte-and-brew' },
+    ],
+  },
 ]
 
 export default function Footer() {
@@ -22,11 +41,17 @@ export default function Footer() {
             {columns.map((col) => (
               <div key={col.title} className="space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-widest">{col.title}</p>
-                {col.links.map((link) => (
-                  <a key={link} href="#" className="block text-sm text-muted transition hover:text-terracotta">
-                    {link}
-                  </a>
-                ))}
+                {col.links.map((link) =>
+                  link.to.startsWith('http') ? (
+                    <a key={link.label} href={link.to} target="_blank" rel="noreferrer" className="block text-sm text-muted transition hover:text-terracotta">
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link key={link.label} to={link.to} className="block text-sm text-muted transition hover:text-terracotta">
+                      {link.label}
+                    </Link>
+                  ),
+                )}
               </div>
             ))}
           </div>
