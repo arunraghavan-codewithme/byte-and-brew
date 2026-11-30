@@ -1,0 +1,39 @@
+name: Collect news
+
+on:
+  schedule:
+    # GitHub uses UTC time. Malaysia (MYT) is UTC+8.
+    - cron: '0 23 * * *' # 7:00 AM MYT
+    - cron: '0 5 * * *' # 1:00 PM MYT
+    - cron: '0 11 * * *' # 7:00 PM MYT
+  workflow_dispatch: # adds a "Run workflow" button so you can run it any time
+
+# Never run two robots at the same time
+concurrency:
+  group: collect-news
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Run the news robot
+        run: npx tsx scripts/collect-news.ts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          GEMINI_FALLBACK_MODEL: gemini-3.7-flash
