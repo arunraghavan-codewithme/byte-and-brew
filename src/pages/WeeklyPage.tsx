@@ -128,6 +128,31 @@ export default function WeeklyPage() {
           </ul>
         </div>
 
+        {/* Links to the original articles */}
+        {issue.sources && issue.sources.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-terracotta">Stories in this issue</p>
+            <ul className="mt-4 divide-y divide-line border-y border-line text-base">
+              {issue.sources.map((s) => (
+                <li key={s.url}>
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group flex items-start justify-between gap-4 py-4"
+                  >
+                    <span>
+                      <span className="font-medium transition group-hover:text-terracotta">{s.title}</span>
+                      <span className="mt-1 block text-sm text-muted">{s.source}</span>
+                    </span>
+                    <span className="shrink-0 text-terracotta">↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="rounded-3xl border border-line bg-white p-7 md:p-9">
           <h3 className="font-serif text-2xl font-semibold">Enjoying the Brew?</h3>
           <p className="mt-2 text-base text-muted">Get next Sunday&apos;s issue straight to your inbox. Free, no spam.</p>

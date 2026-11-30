@@ -23,6 +23,13 @@ export interface IssueSection {
   body: string
 }
 
+// An original article that a weekly issue is based on
+export interface IssueSource {
+  title: string
+  url: string
+  source: string
+}
+
 // What one weekly issue looks like
 export interface Issue {
   id: string
@@ -36,4 +43,5 @@ export interface Issue {
   sections: IssueSection[]
   quote?: string
   takeaways: string[]
+  sources?: IssueSource[]
 }

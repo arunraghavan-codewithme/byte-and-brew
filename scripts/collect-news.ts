@@ -1,9 +1,8 @@
-import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import Parser from 'rss-parser'
 import { Type } from '@google/genai'
-import { initializeApp, cert } from 'firebase-admin/app'
-import { getFirestore, FieldValue, type DocumentReference } from 'firebase-admin/firestore'
+import { FieldValue, type DocumentReference } from 'firebase-admin/firestore'
+import { db } from './lib/firebase'
 import { createGemini, generate } from './lib/gemini'
 import { TOPICS, type Topic } from '../src/types'
 
@@ -20,18 +19,33 @@ const MAX_CANDIDATES = 40 // how many headlines to send to Gemini per run
 const MAX_NEW_STORIES = 12 // how many stories to save per run
 const KEEP_DAYS = 30 // delete stories older than this
 
-// ---------- Setup ----------
-// On your laptop, secrets come from .env.local. On GitHub, they come from repository secrets.
-if (existsSync('.env.local')) process.loadEnvFile('.env.local')
+// Links to these sites are posts, threads or videos, not news articles, so we never use them
+const BLOCKED_DOMAINS = [
+  'twitter.com',
+  'x.com',
+  'reddit.com',
+  'youtube.com',
+  'youtu.be',
+  'facebook.com',
+  'instagram.com',
+  'tiktok.com',
+  'linkedin.com',
+  'threads.net',
+  'bsky.app',
+  'mastodon.social',
+  'news.ycombinator.com',
+]
 
-function loadServiceAccount() {
-  if (process.env.FIREBASE_SERVICE_ACCOUNT) return JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
-  if (existsSync('service-account.json')) return JSON.parse(readFileSync('service-account.json', 'utf8'))
-  throw new Error('No Firebase credentials found (FIREBASE_SERVICE_ACCOUNT or service-account.json)')
+function isBlockedUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '')
+    return BLOCKED_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`))
+  } catch {
+    return true // not a valid link, so skip it
+  }
 }
 
-initializeApp({ credential: cert(loadServiceAccount()) })
-const db = getFirestore()
+// ---------- Setup ----------
 const ai = createGemini()
 const parser = new Parser({
   timeout: 15_000,
@@ -68,6 +82,7 @@ async function collectHeadlines(): Promise<Candidate[]> {
 
   const candidates: Candidate[] = []
   const seen = new Set<string>()
+  let blocked = 0
 
   results.forEach((result, i) => {
     const source = FEEDS[i].source
@@ -81,6 +96,11 @@ async function collectHeadlines(): Promise<Candidate[]> {
       const url = item.link?.trim()
       const title = item.title?.trim()
       if (!url || !title) continue
+
+      if (isBlockedUrl(url)) {
+        blocked++
+        continue
+      }
 
       const date = item.isoDate ? new Date(item.isoDate) : new Date()
       if (date.getTime() < cutoff) continue
@@ -99,6 +119,8 @@ async function collectHeadlines(): Promise<Candidate[]> {
       })
     }
   })
+
+  if (blocked > 0) console.log(`🚫 Skipped ${blocked} social media / forum links`)
 
   // Newest first
   return candidates.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
@@ -123,9 +145,11 @@ For each headline below, decide whether to include it and write a short entry.
 Rules:
 - keep = true only for stories about technology, AI, chips/hardware, big tech companies, startups, developer tools or tech policy.
 - keep = false for anything else: sports, unrelated politics, shopping deals, product discounts, job posts, polls, or "Ask HN"/"Show HN" style posts.
+- keep = false for rumours, personal opinions or unverified claims that are not reported as news.
 - title: a clear, neutral headline in your own words (max 90 characters). No clickbait, no emojis.
 - summary: 1-2 sentences (max 45 words) in your own words saying what happened and why it matters.
   Only use facts from the headline and snippet. Do not invent details. Do not copy sentences from the snippet.
+  If something is a claim or report rather than a confirmed fact, say so (e.g. "according to", "reportedly").
 - topic: exactly one of: ${TOPICS.join(', ')}.
 - importance: 1 (minor) to 10 (major news most readers should know about today).
 Return one entry for every headline, using its [index].
@@ -186,23 +210,35 @@ async function saveStories(candidates: Candidate[], aiStories: AiStory[]): Promi
   return picked.length
 }
 
-// ---------- 5. Remove sample stories and very old ones ----------
+// ---------- 5. Remove sample, very old, and social media stories ----------
 async function cleanUp() {
   const cutoff = new Date(Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000).toISOString()
-  const [samples, old] = await Promise.all([
-    db.collection('stories').where('isSample', '==', true).get(),
-    db.collection('stories').where('publishedAt', '<', cutoff).get(),
-  ])
+  const all = await db.collection('stories').get()
 
   // Use a Map so the same document is never deleted twice
   const toDelete = new Map<string, DocumentReference>()
-  for (const doc of [...samples.docs, ...old.docs]) toDelete.set(doc.id, doc.ref)
+  let samples = 0
+  let old = 0
+  let social = 0
+
+  for (const doc of all.docs) {
+    if (doc.get('isSample') === true) {
+      toDelete.set(doc.id, doc.ref)
+      samples++
+    } else if (String(doc.get('publishedAt') ?? '') < cutoff) {
+      toDelete.set(doc.id, doc.ref)
+      old++
+    } else if (isBlockedUrl(String(doc.get('url') ?? ''))) {
+      toDelete.set(doc.id, doc.ref)
+      social++
+    }
+  }
 
   if (toDelete.size === 0) return
   const batch = db.batch()
   toDelete.forEach((ref) => batch.delete(ref))
   await batch.commit()
-  console.log(`🧹 Removed ${samples.size} sample and ${old.size} old stories`)
+  console.log(`🧹 Removed ${samples} sample, ${old} old and ${social} social media stories`)
 }
 
 // ---------- 6. Pick today's top story ----------
@@ -240,7 +276,7 @@ async function main() {
   }
   console.log(`💾 Saved ${saved} new stories`)
 
-  if (saved > 0) await cleanUp()
+  await cleanUp()
   await updateTopStory()
 
   console.log('✅ Done!')

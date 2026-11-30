@@ -32,5 +32,13 @@ service cloud.firestore {
           && data.source.size() <= 30;
       }
     }
+
+    // Unsubscribe requests: the website can only create one, using a 32-character token
+    match /unsubscribes/{token} {
+      allow create: if token.matches('^[a-f0-9]{32}$')
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
   }
 }
