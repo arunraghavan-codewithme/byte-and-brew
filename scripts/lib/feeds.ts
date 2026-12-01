@@ -9,7 +9,9 @@ export const FEEDS: Feed[] = [
   { source: 'Hacker News', url: 'https://hnrss.org/frontpage?points=100' },
   // Business-tech news: CEO changes, earnings, big company moves
   { source: 'CNBC', url: 'https://www.cnbc.com/id/19854910/device/rss/rss.html' },
-  { source: 'Wired', url: 'https://www.wired.com/feed/rss' },
+  // Wired's Business and AI sections (the main Wired feed is mostly coupon pages)
+  { source: 'Wired', url: 'https://www.wired.com/feed/category/business/latest/rss' },
+  { source: 'Wired', url: 'https://www.wired.com/feed/tag/ai/latest/rss' },
 ]
 
 export const FEED_USER_AGENT = 'ByteAndBrewBot/1.0 (+https://byte-and-brew.web.app)'

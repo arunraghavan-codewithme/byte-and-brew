@@ -34,11 +34,28 @@ export default function SubscribeForm({ source = 'website' }: SubscribeFormProps
   }
 
   if (status === 'done') {
-    return <p className="font-medium">✓ Thanks! You&apos;re on the list. ☕</p>
+    return (
+      <div className="w-full max-w-md" role="status">
+        <p className="font-semibold">✓ Thanks! You&apos;re on the list. ☕</p>
+        <p className="mt-2 text-sm opacity-75">
+          Your welcome email arrives within a few hours. Can&apos;t find it? Check your{' '}
+          <strong>Spam</strong> or <strong>Promotions</strong> folder and mark it as{' '}
+          <strong>&ldquo;Not spam&rdquo;</strong> so every Sunday issue reaches your inbox.
+        </p>
+      </div>
+    )
   }
 
   if (status === 'exists') {
-    return <p className="font-medium">☕ You&apos;re already subscribed. See you on Sunday!</p>
+    return (
+      <div className="w-full max-w-md" role="status">
+        <p className="font-semibold">☕ You&apos;re already subscribed. See you on Sunday!</p>
+        <p className="mt-2 text-sm opacity-75">
+          Not getting our emails? Check your <strong>Spam</strong> or <strong>Promotions</strong>{' '}
+          folder.
+        </p>
+      </div>
+    )
   }
 
   return (
