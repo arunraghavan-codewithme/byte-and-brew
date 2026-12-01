@@ -8,6 +8,11 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.admin == true;
     }
 
+    // True only when the signed-in person is the owner of this account
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
     // Daily news stories: anyone can read, only admins (and the news robot) can change them
     match /stories/{storyId} {
       allow read: if true;
@@ -47,6 +52,41 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['createdAt'])
         && request.resource.data.createdAt == request.time;
       allow read, update, delete: if false;
+    }
+
+    // Reader accounts: private. Only the owner can see or change their own data
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidProfile();
+
+      function isValidProfile() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['topics', 'updatedAt'])
+          && data.topics is list
+          && data.topics.size() <= 6
+          && data.topics.hasOnly(['AI', 'Chips', 'Big Tech', 'Startups', 'Dev Tools', 'Policy'])
+          && data.updatedAt == request.time;
+      }
+
+      // Saved stories (a copy, so they survive the 30-day cleanup)
+      match /saved/{storyId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidSave();
+        allow update: if false;
+
+        function isValidSave() {
+          let data = request.resource.data;
+          return storyId.size() <= 40
+            && data.keys().hasOnly(['title', 'summary', 'topic', 'source', 'url', 'publishedAt', 'savedAt'])
+            && data.title is string && data.title.size() <= 200
+            && data.summary is string && data.summary.size() <= 600
+            && data.topic in ['AI', 'Chips', 'Big Tech', 'Startups', 'Dev Tools', 'Policy']
+            && data.source is string && data.source.size() <= 60
+            && data.url is string && data.url.size() <= 2000 && data.url.matches('^https?://.*')
+            && data.publishedAt is string && data.publishedAt.size() <= 40
+            && data.savedAt == request.time;
+        }
+      }
     }
   }
 }

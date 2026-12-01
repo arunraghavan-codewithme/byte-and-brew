@@ -1,6 +1,7 @@
 import type { Story } from '../types'
 import { timeAgo } from '../lib/format'
 import TopicTag from './TopicTag'
+import SaveButton from './SaveButton'
 
 export default function TopStory({ story }: { story: Story }) {
   return (
@@ -22,11 +23,14 @@ export default function TopStory({ story }: { story: Story }) {
       </div>
 
       <div className="p-6 md:p-7">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-          <TopicTag topic={story.topic} />
-          <span>{story.source}</span>
-          <span>·</span>
-          <span>{timeAgo(story.publishedAt)}</span>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            <TopicTag topic={story.topic} />
+            <span>{story.source}</span>
+            <span>·</span>
+            <span>{timeAgo(story.publishedAt)}</span>
+          </div>
+          <SaveButton story={story} />
         </div>
         <h2 className="mt-4 font-serif text-3xl font-semibold leading-tight">{story.title}</h2>
         <p className="mt-3 text-muted">{story.summary}</p>
