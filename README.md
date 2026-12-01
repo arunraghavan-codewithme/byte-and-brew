@@ -40,18 +40,18 @@ It runs entirely on **free plans**: no servers to manage, and not a single cent 
 
 ```mermaid
 flowchart LR
-    A[8 news RSS feeds] -->|3x a day| B[News robot<br/>GitHub Actions]
-    B -->|filter + summarise| C[Gemini AI]
-    C --> D[(Firestore)]
-    D --> E[Website<br/>Firebase Hosting]
-    D -->|Saturday| F[Weekly draft robot]
-    F --> G[Gemini AI]
+    A["8 news RSS feeds"] -- "3x a day" --> B["News robot (GitHub Actions)"]
+    B -- "filter and summarise" --> C["Gemini AI"]
+    C --> D[("Firestore")]
+    D --> E["Website (Firebase Hosting)"]
+    D -- "Saturday" --> F["Weekly draft robot"]
+    F --> G["Gemini AI"]
     G --> D
-    D -->|Sunday| H[Email robot<br/>Gmail]
-    H --> I[Subscribers]
-    E -->|question| J[Ask the Brew API<br/>Vercel]
+    D -- "Sunday" --> H["Email robot (Gmail)"]
+    H --> I["Subscribers"]
+    E -- "question" --> J["Ask the Brew API (Vercel)"]
     J --> D
-    J --> K[Gemini AI]
+    J --> K["Gemini AI"]
 ```
 
 1. **Collect:** a scheduled GitHub Action reads 8 RSS feeds at 7am, 1pm and 7pm (Malaysia time).
