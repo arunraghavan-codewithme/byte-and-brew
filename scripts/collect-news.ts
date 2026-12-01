@@ -4,19 +4,13 @@ import { Type } from '@google/genai'
 import { FieldValue, type DocumentReference } from 'firebase-admin/firestore'
 import { db } from './lib/firebase'
 import { createGemini, generate } from './lib/gemini'
+import { FEEDS, FEED_USER_AGENT } from './lib/feeds'
 import { TOPICS, type Topic } from '../src/types'
 
 // ---------- Settings ----------
-const FEEDS = [
-  { source: 'TechCrunch', url: 'https://techcrunch.com/feed/' },
-  { source: 'The Verge', url: 'https://www.theverge.com/rss/index.xml' },
-  { source: 'Ars Technica', url: 'https://feeds.arstechnica.com/arstechnica/technology-lab' },
-  { source: 'MIT Technology Review', url: 'https://www.technologyreview.com/feed/' },
-  { source: 'Hacker News', url: 'https://hnrss.org/frontpage?points=100' },
-]
 const MAX_AGE_HOURS = 36 // ignore headlines older than this
-const MAX_CANDIDATES = 40 // how many headlines to send to Gemini per run
-const MAX_NEW_STORIES = 12 // how many stories to save per run
+const MAX_CANDIDATES = 60 // how many headlines to send to Gemini per run
+const MAX_NEW_STORIES = 20 // how many stories to save per run
 const KEEP_DAYS = 30 // delete stories older than this
 
 // Links to these sites are posts, threads or videos, not news articles, so we never use them
@@ -49,7 +43,7 @@ function isBlockedUrl(url: string): boolean {
 const ai = createGemini()
 const parser = new Parser({
   timeout: 15_000,
-  headers: { 'User-Agent': 'ByteAndBrewBot/1.0 (+https://byte-and-brew.web.app)' },
+  headers: { 'User-Agent': FEED_USER_AGENT },
 })
 
 type Candidate = {
@@ -144,7 +138,9 @@ For each headline below, decide whether to include it and write a short entry.
 
 Rules:
 - keep = true only for stories about technology, AI, chips/hardware, big tech companies, startups, developer tools or tech policy.
-- keep = false for anything else: sports, unrelated politics, shopping deals, product discounts, job posts, polls, or "Ask HN"/"Show HN" style posts.
+- Business news about tech companies counts: CEO and leadership changes, earnings, layoffs, mergers, big deals and lawsuits.
+- keep = false for anything else: sports, unrelated politics, general stock market moves, non-tech companies,
+  shopping deals, product discounts, reviews, gift guides, job posts, polls, or "Ask HN"/"Show HN" style posts.
 - keep = false for rumours, personal opinions or unverified claims that are not reported as news.
 - title: a clear, neutral headline in your own words (max 90 characters). No clickbait, no emojis.
 - summary: 1-2 sentences (max 45 words) in your own words saying what happened and why it matters.
@@ -152,6 +148,7 @@ Rules:
   If something is a claim or report rather than a confirmed fact, say so (e.g. "according to", "reportedly").
 - topic: exactly one of: ${TOPICS.join(', ')}.
 - importance: 1 (minor) to 10 (major news most readers should know about today).
+  Leadership changes at the biggest tech companies (e.g. Nvidia, Apple, Microsoft, Google, OpenAI) are usually 8 or higher.
 Return one entry for every headline, using its [index].
 
 Headlines:
@@ -205,6 +202,7 @@ async function saveStories(candidates: Candidate[], aiStories: AiStory[]): Promi
       isTopStory: false,
       createdAt: FieldValue.serverTimestamp(),
     })
+    console.log(`   + [${s.importance}] ${s.title} (${original.source})`)
   }
   await batch.commit()
   return picked.length
