@@ -14,6 +14,7 @@ const AdminPage = lazy(() => import('./pages/AdminPage'))
 const AskPage = lazy(() => import('./pages/AskPage'))
 const SignInPage = lazy(() => import('./pages/SignInPage'))
 const MyBrewPage = lazy(() => import('./pages/MyBrewPage'))
+const AboutPage = lazy(() => import('./pages/AboutPage'))
 const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage'))
 
 // Shown for a split second while a page downloads
@@ -46,7 +47,7 @@ function App() {
               <Route path="/ask" element={<AskPage />} />
               <Route path="/signin" element={<SignInPage />} />
               <Route path="/me" element={<MyBrewPage />} />
-              <Route path="/about" element={<ComingSoonPage title="About Byte & Brew" />} />
+              <Route path="/about" element={<AboutPage />} />
               <Route path="*" element={<ComingSoonPage title="Page not found" label="404" />} />
             </Routes>
           </Suspense>
