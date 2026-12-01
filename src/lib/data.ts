@@ -34,10 +34,14 @@ function useCollection<T>(name: string, max: number) {
   return { items, status }
 }
 
+// Public stories: anything an admin hid is left out
 export function useStories() {
-  return useCollection<Story>('stories', 30)
+  const { items, status } = useCollection<Story>('stories', 40)
+  return { items: items.filter((s) => !s.hidden), status }
 }
 
+// Public issues: drafts (still being reviewed) are left out
 export function useIssues() {
-  return useCollection<Issue>('issues', 50)
+  const { items, status } = useCollection<Issue>('issues', 50)
+  return { items: items.filter((i) => i.status !== 'draft'), status }
 }

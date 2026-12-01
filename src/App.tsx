@@ -6,6 +6,7 @@ import HomePage from './pages/HomePage'
 import WeeklyPage from './pages/WeeklyPage'
 import ArchivePage from './pages/ArchivePage'
 import UnsubscribePage from './pages/UnsubscribePage'
+import AdminPage from './pages/AdminPage'
 import ComingSoonPage from './pages/ComingSoonPage'
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
           <Route path="/weekly/:id" element={<WeeklyPage />} />
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/unsubscribe" element={<UnsubscribePage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="/ask" element={<ComingSoonPage title="Ask the Brew" />} />
           <Route path="/about" element={<ComingSoonPage title="About Byte & Brew" />} />
           <Route path="/signin" element={<ComingSoonPage title="Sign in" />} />

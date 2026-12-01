@@ -3,22 +3,30 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Daily news stories: anyone can read, only the server (news robot) can write
+    // True only for signed-in accounts with the admin badge
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Daily news stories: anyone can read, only admins (and the news robot) can change them
     match /stories/{storyId} {
       allow read: if true;
-      allow write: if false;
+      allow update, delete: if isAdmin();
+      allow create: if false;
     }
 
     // Weekly issues: same as stories
     match /issues/{issueId} {
       allow read: if true;
-      allow write: if false;
+      allow update, delete: if isAdmin();
+      allow create: if false;
     }
 
-    // Subscribers: anyone can sign up, nobody can read the list from the website
+    // Subscribers: anyone can sign up, only admins can see the list
     match /subscribers/{subscriberId} {
       allow create: if isValidSignup();
-      allow read, update, delete: if false;
+      allow read: if isAdmin();
+      allow update, delete: if false;
 
       function isValidSignup() {
         let data = request.resource.data;

@@ -15,6 +15,8 @@ export interface Story {
   url: string
   publishedAt: string
   isTopStory?: boolean
+  importance?: number
+  hidden?: boolean
 }
 
 // One section of a weekly issue
@@ -44,4 +46,6 @@ export interface Issue {
   quote?: string
   takeaways: string[]
   sources?: IssueSource[]
+  status?: 'draft' | 'published'
+  emailSent?: boolean
 }

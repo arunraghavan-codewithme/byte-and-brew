@@ -1,0 +1,36 @@
+name: Weekly draft
+
+on:
+  schedule:
+    # Saturday 13:00 UTC = Saturday 9:00 PM in Malaysia (MYT)
+    - cron: '0 13 * * 6'
+  workflow_dispatch:
+
+concurrency:
+  group: weekly-draft
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: gemini-3.5-flash-lite
+      GEMINI_FALLBACK_MODEL: gemini-3.7-flash
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Write the weekly draft
+        run: npx tsx scripts/write-weekly.ts

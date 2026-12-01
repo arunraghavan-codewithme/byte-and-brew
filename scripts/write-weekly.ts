@@ -9,7 +9,7 @@ const DAYS = 7 // look at stories from the last 7 days
 const MAX_STORIES = 20 // send the 20 most important to Gemini
 const MIN_STORIES = 3 // don't write an issue if there's less news than this
 
-// Run with --force to write an issue even if one was published recently (useful for testing)
+// Run with --force to write an issue even if one was written recently (useful for testing)
 const force = process.argv.includes('--force')
 
 type StoryDoc = {
@@ -22,6 +22,7 @@ type StoryDoc = {
   publishedAt: string
   importance?: number
   isSample?: boolean
+  hidden?: boolean
 }
 
 type Draft = {
@@ -44,16 +45,16 @@ async function main() {
   const recent = await db.collection('issues').where('publishedAt', '>=', fiveDaysAgo).get()
   const recentReal = recent.docs.filter((d) => d.get('isSample') !== true)
   if (recentReal.length > 0 && !force) {
-    console.log('An issue was already published in the last 5 days. Skipping (use --force to override).')
+    console.log('An issue was already written in the last 5 days. Skipping (use --force to override).')
     return
   }
 
-  // 2. Get the week's most important stories
+  // 2. Get the week's most important stories (skipping any the admin hid)
   const since = new Date(Date.now() - DAYS * 24 * 60 * 60 * 1000).toISOString()
   const snapshot = await db.collection('stories').where('publishedAt', '>=', since).get()
   const stories = snapshot.docs
     .map((d) => ({ id: d.id, ...d.data() }) as StoryDoc)
-    .filter((s) => s.isSample !== true)
+    .filter((s) => s.isSample !== true && s.hidden !== true)
     .sort((a, b) => (b.importance ?? 0) - (a.importance ?? 0))
     .slice(0, MAX_STORIES)
 
@@ -73,6 +74,7 @@ Write this week's issue using ONLY the stories below.
 
 Rules:
 - Only use facts from the stories. Never invent numbers, quotes, people, companies or events.
+- If a story is a claim or report rather than a confirmed fact, say so (e.g. "reportedly", "according to").
 - title: interesting but calm, max 70 characters. No clickbait, no emojis.
 - subtitle: one sentence, max 160 characters.
 - intro: 2-3 sentences introducing the week's main theme.
@@ -146,6 +148,7 @@ ${list}`
 
   const validTopics = draft.topics.filter((t): t is Topic => (TOPICS as readonly string[]).includes(t))
 
+  // Saved as a DRAFT: hidden from the website until it's sent on Sunday (or published by an admin)
   await db.collection('issues').doc(`issue-${number}`).set({
     number,
     title: draft.title.slice(0, 120),
@@ -157,12 +160,14 @@ ${list}`
     topics: validTopics.length > 0 ? validTopics.slice(0, 3) : ['AI'],
     readMinutes,
     sources,
+    status: 'draft',
     publishedAt: new Date().toISOString(),
     emailSent: false,
     createdAt: FieldValue.serverTimestamp(),
   })
 
-  console.log(`📰 Saved Issue #${number}: ${draft.title}`)
+  console.log(`📝 Saved Issue #${number} as a draft: ${draft.title}`)
+  console.log('   Review it in the admin dashboard before Sunday 7:30am.')
   console.log('✅ Done!')
 }
 
