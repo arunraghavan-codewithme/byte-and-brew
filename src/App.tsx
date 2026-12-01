@@ -7,6 +7,7 @@ import WeeklyPage from './pages/WeeklyPage'
 import ArchivePage from './pages/ArchivePage'
 import UnsubscribePage from './pages/UnsubscribePage'
 import AdminPage from './pages/AdminPage'
+import AskPage from './pages/AskPage'
 import ComingSoonPage from './pages/ComingSoonPage'
 
 function App() {
@@ -22,7 +23,7 @@ function App() {
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/unsubscribe" element={<UnsubscribePage />} />
           <Route path="/admin" element={<AdminPage />} />
-          <Route path="/ask" element={<ComingSoonPage title="Ask the Brew" />} />
+          <Route path="/ask" element={<AskPage />} />
           <Route path="/about" element={<ComingSoonPage title="About Byte & Brew" />} />
           <Route path="/signin" element={<ComingSoonPage title="Sign in" />} />
           <Route path="*" element={<ComingSoonPage title="Page not found" label="404" />} />

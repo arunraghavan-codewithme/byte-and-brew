@@ -109,12 +109,15 @@ export default function HomePage() {
         </Link>
 
         <Link to="/ask" className="group rounded-[28px] bg-ink p-8 text-sugar md:p-10">
-          <p className="text-xs font-semibold uppercase tracking-widest text-sand">Ask the Brew · Coming soon</p>
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-sand">
+            <span className="h-2 w-2 rounded-full bg-sand" />
+            Ask the Brew · New
+          </p>
           <h3 className="mt-3 font-serif text-3xl md:text-4xl">Got a question about the news?</h3>
           <p className="mt-3 max-w-md text-sugar/70">
             Ask anything, like &ldquo;What happened with chips this week?&rdquo;, and get an answer built only from Byte &amp; Brew stories, with sources.
           </p>
-          <span className="mt-6 inline-block font-semibold group-hover:underline">Try it soon →</span>
+          <span className="mt-6 inline-block font-semibold group-hover:underline">Ask the Brew →</span>
         </Link>
       </section>
 
